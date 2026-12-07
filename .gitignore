@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# local artifacts
+*.bak
+*.bak-*
+*.log
+build/
+dist/
+*.spec
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store

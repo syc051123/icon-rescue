@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile all Python modules
+        run: python -m py_compile icon_fix.py icon_doctor.py icon_pin.py icon_cache.py
+
+      - name: Check .bat hygiene (ASCII only + CRLF)
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem *.bat | ForEach-Object {
+            $b = [IO.File]::ReadAllBytes($_.FullName)
+            $nonAscii = ($b | Where-Object { $_ -gt 127 }).Count
+            $bareLF = 0
+            for ($i = 0; $i -lt $b.Length; $i++) {
+              if ($b[$i] -eq 10 -and ($i -eq 0 -or $b[$i - 1] -ne 13)) { $bareLF++ }
+            }
+            if ($nonAscii -gt 0 -or $bareLF -gt 0) {
+              Write-Host "::error file=$($_.Name)::nonAscii=$nonAscii bareLF=$bareLF"
+              $bad++
+            }
+          }
+          if ($bad -gt 0) { exit 1 }
+          Write-Host "all .bat files are ASCII + CRLF"
